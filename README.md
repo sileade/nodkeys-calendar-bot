@@ -1,3 +1,12 @@
+<!-- NODKEYS-WORKSPACE:START -->
+
+> **Рабочая область:** [Nodkeys](https://kaneo.nodkeys.com/dashboard/workspace/V8Dav0qBh442HPTzDdZOXaYolL9pYcdH)  
+> **Проект Kaneo:** [Nodkeys Bot](https://kaneo.nodkeys.com/project/g3a5oso48y5d6q6t8i47hcq0)  
+> **Классификационная ветка:** `Nodkeys`  
+> **Связанные репозитории:** [nodkeys-bot](https://git.nodkeys.com/ilea/nodkeys-bot/src/branch/Nodkeys) · [nodkeys-calendar-bot](https://git.nodkeys.com/ilea/nodkeys-calendar-bot/src/branch/Nodkeys)
+
+<!-- NODKEYS-WORKSPACE:END -->
+
 # Nodkeys Bot v10.1
 
 Nodkeys Bot — это All-in-One AI-ассистент в Telegram с E2E шифрованием, который заменяет 5+ ключевых приложений для продуктивности и жизни: Calendar, Todoist, Notion, Trello, Zenmoney, Bookmate, Podcasts и другие.
@@ -280,7 +289,7 @@ MIT
 **Kaneo ID:** `g3a5oso48y5d6q6t8i47hcq0`  
 **Slug:** `NDBOT`  
 **Текущий repository:** `nodkeys-calendar-bot`  
-**Документационная ветка:** `kaneo-processes`  
+**Документационная ветка:** `Nodkeys`  
 **Количество этапов:** 9  
 **Статус задач:** `To Do`
 
@@ -318,8 +327,8 @@ Nodkeys Bot — это комплексный AI-ассистент в Telegram 
 
 ### Репозитории проекта
 
-- **nodkeys-bot**: [Forgejo](https://git.nodkeys.com/ilea/nodkeys-bot) · [GitHub](https://github.com/sileade/nodkeys-bot) · [Process branch](https://git.nodkeys.com/ilea/nodkeys-bot/src/branch/kaneo-processes/README.md)
-- **nodkeys-calendar-bot**: [Forgejo](https://git.nodkeys.com/ilea/nodkeys-calendar-bot) · [GitHub](https://github.com/sileade/nodkeys-calendar-bot) · [Process branch](https://git.nodkeys.com/ilea/nodkeys-calendar-bot/src/branch/kaneo-processes/README.md)
+- **nodkeys-bot**: [Forgejo](https://git.nodkeys.com/ilea/nodkeys-bot) · [GitHub](https://github.com/sileade/nodkeys-bot) · [Process branch](https://git.nodkeys.com/ilea/nodkeys-bot/src/branch/Nodkeys/README.md)
+- **nodkeys-calendar-bot**: [Forgejo](https://git.nodkeys.com/ilea/nodkeys-calendar-bot) · [GitHub](https://github.com/sileade/nodkeys-calendar-bot) · [Process branch](https://git.nodkeys.com/ilea/nodkeys-calendar-bot/src/branch/Nodkeys/README.md)
 
 ### Компоненты
 
