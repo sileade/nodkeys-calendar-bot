@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 # ──────────────────── Configuration ────────────────────
 
-KINDLE_EMAIL = os.getenv("KINDLE_EMAIL", "vera_muhamedova_abyH2D@kindle.com")
+KINDLE_EMAIL = os.getenv("KINDLE_EMAIL", "")
 KINDLE_DEVICES = os.getenv("KINDLE_DEVICES", "")  # "Name1:email1|Name2:email2"
 SMTP_HOST = os.getenv("KINDLE_SMTP_HOST", "smtp.mail.me.com")
 SMTP_PORT = int(os.getenv("KINDLE_SMTP_PORT", "587"))

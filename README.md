@@ -271,3 +271,65 @@ python bot.py
 ## License
 
 MIT
+
+<!-- audit-2026-12-16:start -->
+## 🔎 Состояние репозитория (аудит 16.12.2026)
+
+| Параметр | Значение |
+|---|---|
+| Статус | Рабочий проект: Telegram-бот Nodkeys v10.1 (календарь iCloud CalDAV, Kindle, книги/аудиокниги, дневник, семья, подписки); репозиторий **публичный** |
+| Стек | Python (17), HTML (1) |
+| Объём | 25 файлов, ~15623 строк кода |
+| CI | GitHub Actions не настроены. |
+
+### Исправлено в рамках ревью
+
+- `bot.py`: исправлены 7 вызовов несуществующих функций (`NameError` при каждом использовании соответствующих AI-инструментов):
+- — `search_events` → алиас на существующий `search_events_by_title` (поиск события для редактирования/удаления);
+- — `reschedule_event` реализован через CalDAV: перенос даты/времени с сохранением длительности, переименование, корректная работа с событиями «на весь день»;
+- — `send_url_to_kindle` реализован поверх существующих `url_to_epub` и `kindle_handler.send_email_to_kindle` (первое настроенное устройство);
+- — `_web_search` реализован через DuckDuckGo HTML (без API-ключа), результаты экранируются для HTML-разметки Telegram;
+- — `_get_server_status`, `_manage_container`, `_run_server_command` теперь возвращают понятное сообщение «не подключено»: выполнение shell/Docker-команд из чат-бота намеренно не реализовано (риск удалённого выполнения команд).
+- `kindle_handler.py`: удалён реальный Kindle-адрес человека, стоявший значением по умолчанию `KINDLE_EMAIL` (персональные данные в публичном репозитории).
+- Удалён закоммиченный `__pycache__/`, обновлён `.gitignore`.
+
+### Известные проблемы и рекомендации
+
+- `bot.py` — 9 900 строк в одном файле: стоит разнести по модулям (`calendar/`, `kindle/`, `books/`, `ai_tools/`).
+- Ruff: 98 неиспользуемых импортов (F401), 7 неиспользуемых переменных (F841), 6 жёстко заданных путей `/tmp` (S108) — на работу не влияет.
+- Для `reschedule_event` нет тестов; стоит проверить на реальном календаре iCloud перед релизом.
+- Секреты (`CLAUDE_API_KEY`, `ICLOUD_PASSWORD`, `RUTRACKER_PASSWORD`, `S3_*` и др.) читаются только из окружения — это правильно; держите `.env` вне репозитория.
+
+### Безопасность
+
+- В HEAD секретов не найдено. Kindle-адрес и пароль почты, которые раньше лежали в соседнем форке `send-to-kindle-telegram-bot`, остаются в истории git — смените пароль приложения почты.
+
+### Переменные окружения
+
+Переменные, которые читает код (найдены автоматически; значения — в `.env`, в репозиторий не коммитить):
+
+- **ALLOWED**: `ALLOWED_CHAT_IDS`
+- **APP**: `APP_ENCRYPTION_SECRET`
+- **CALDAV**: `CALDAV_URL`
+- **CALENDAR**: `CALENDAR_FAMILY`, `CALENDAR_REMINDERS`, `CALENDAR_WORK`
+- **CLAUDE**: `CLAUDE_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_PROXY_URL`
+- **DATA**: `DATA_DIR`
+- **FLIBUSTA**: `FLIBUSTA_BASE_URL`, `FLIBUSTA_PROXY_URL`
+- **GITHUB**: `GITHUB_TOKEN`
+- **GROUP**: `GROUP_USERS`
+- **ICLOUD**: `ICLOUD_PASSWORD`, `ICLOUD_USERNAME`
+- **JACKETT**: `JACKETT_API_KEY`
+- **KINDLE**: `KINDLE_BOOKS_DB`, `KINDLE_BOOKS_STORAGE`, `KINDLE_DEVICES`, `KINDLE_EMAIL`, `KINDLE_EMAIL_FROM`, `KINDLE_EMAIL_PASSWORD`, `KINDLE_SMTP_HOST`, `KINDLE_SMTP_PORT`, `KINDLE_TMP_DIR`
+- **OPENAI**: `OPENAI_API_KEY`
+- **QBITTORRENT**: `QBITTORRENT_URL`
+- **RUTRACKER**: `RUTRACKER_BASE_URL`, `RUTRACKER_LOGIN`, `RUTRACKER_PASSWORD`
+- **S3**: `S3_ACCESS_KEY`, `S3_BOOKS_BUCKET`, `S3_BUCKET`, `S3_ENDPOINT`, `S3_ENDPOINT_URL`, `S3_SECRET_KEY`
+- **SMTP**: `SMTP_PASSWORD`
+- **TELEGRAM**: `TELEGRAM_BASE_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_PROXY_URL`
+- **TIMEZONE**: `TIMEZONE`
+- **USERS**: `USERS_FILE`
+- **YOOKASSA**: `YOOKASSA_PROVIDER_TOKEN`
+
+Шаблон: `.env.example` → скопируйте в `.env` и заполните.
+
+<!-- audit-2026-12-16:end -->

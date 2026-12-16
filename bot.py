@@ -3042,6 +3042,86 @@ def search_events_by_title(query: str, days_range: int = 30) -> list[dict]:
     return results
 
 
+
+# Alias used by the AI edit-event handler (_handle_edit_event).
+search_events = search_events_by_title
+
+
+def reschedule_event(uid: str, cal_key: str = None, new_date: str = None,
+                     new_time: str = None, new_title: str = None) -> bool:
+    """Move and/or rename a CalDAV event by UID, keeping its duration.
+
+    new_date: YYYY-MM-DD, new_time: HH:MM (both optional), new_title: optional.
+    """
+    if not uid or not (new_date or new_time or new_title):
+        return False
+    try:
+        principal = get_caldav_client().principal()
+        calendars = []
+        if cal_key:
+            cal = get_calendar(CALENDAR_MAP.get(cal_key, cal_key))
+            if cal:
+                calendars = [cal]
+        if not calendars:
+            calendars = principal.calendars()
+
+        for cal in calendars:
+            event = None
+            try:
+                event = cal.event_by_uid(uid)
+            except Exception:
+                try:
+                    for ev in cal.events():
+                        if str(ev.vobject_instance.vevent.uid.value) == uid:
+                            event = ev
+                            break
+                except Exception:
+                    continue
+            if event is None:
+                continue
+
+            vevent = event.vobject_instance.vevent
+            if new_date or new_time:
+                dtstart = vevent.dtstart.value
+                dtend = vevent.dtend.value if hasattr(vevent, "dtend") else None
+                all_day = not hasattr(dtstart, "hour")
+                duration = (dtend - dtstart) if dtend is not None else None
+                if all_day and not new_time:
+                    new_start = datetime.strptime(new_date, "%Y-%m-%d").date()
+                else:
+                    if all_day:
+                        base_date, hh, mm = dtstart, 9, 0
+                        duration = timedelta(hours=1)
+                        vevent.dtstart.params.pop("VALUE", None)
+                        if dtend is not None:
+                            vevent.dtend.params.pop("VALUE", None)
+                    else:
+                        base = dtstart if dtstart.tzinfo else dtstart.replace(tzinfo=TIMEZONE)
+                        base = base.astimezone(TIMEZONE)
+                        base_date, hh, mm = base.date(), base.hour, base.minute
+                    d = datetime.strptime(new_date, "%Y-%m-%d").date() if new_date else base_date
+                    if new_time:
+                        hh, mm = (int(x) for x in new_time.strip().split(":")[:2])
+                    new_start = datetime(d.year, d.month, d.day, hh, mm, tzinfo=TIMEZONE)
+                vevent.dtstart.value = new_start
+                if dtend is not None and duration is not None:
+                    vevent.dtend.value = new_start + duration
+            if new_title:
+                if hasattr(vevent, "summary"):
+                    vevent.summary.value = new_title
+                else:
+                    vevent.add("summary").value = new_title
+            event.save()
+            logger.info("Rescheduled event UID: %s", uid)
+            return True
+
+        logger.warning("Event UID %s not found for reschedule", uid)
+        return False
+    except Exception as e:
+        logger.error("Reschedule error: %s", e)
+        reset_caldav_client()
+        return False
+
 def get_today_events() -> list[dict]:
     """Get all events for today (with CalDAV retry)."""
     results = []
@@ -3902,6 +3982,32 @@ pre, code {{ font-family: monospace; font-size: 0.9em; background: #f5f5f5; padd
     
     return None, "Не удалось создать EPUB"
 
+
+
+def send_url_to_kindle(url: str, kindle_email: str = "") -> bool:
+    """Convert an article URL to EPUB and e-mail it to a Kindle device.
+
+    Uses the first configured device (KINDLE_DEVICES / KINDLE_EMAIL) when kindle_email is empty.
+    """
+    try:
+        from kindle_handler import send_email_to_kindle, get_kindle_devices
+        if not kindle_email:
+            devices = get_kindle_devices()
+            if not devices:
+                logger.warning("send_url_to_kindle: no Kindle devices configured")
+                return False
+            kindle_email = devices[0][1]
+        path, title = url_to_epub(url)
+        if not path:
+            logger.warning("send_url_to_kindle: conversion failed for %s: %s", url, title)
+            return False
+        ok, err = send_email_to_kindle(path, kindle_email, title or "Article")
+        if not ok:
+            logger.warning("send_url_to_kindle: send failed: %s", err)
+        return bool(ok)
+    except Exception as e:
+        logger.error("send_url_to_kindle error: %s", e)
+        return False
 
 async def callback_urlkindle(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle URL→Kindle device selection callback."""
@@ -8793,6 +8899,53 @@ a.dl:hover {{ background: #4ade80; color: #1a1c2e; }}
     
     def log_message(self, format, *args):
         pass  # Suppress health check logs
+
+
+# ── Server-administration and web-search tools offered to the AI agent ──
+# Shell/Docker access from a chat bot is deliberately not wired in this build:
+# the tools answer with an explanation instead of failing with NameError.
+_SERVER_TOOLS_DISABLED_MSG = (
+    "ℹ️ <b>Инструменты управления сервером не подключены в этой сборке бота.</b>\n"
+    "Проверку сервера и управление контейнерами выполняйте через Portainer/SSH."
+)
+
+
+def _get_server_status(check_type: str = "all") -> str:
+    return _SERVER_TOOLS_DISABLED_MSG
+
+
+def _manage_container(container: str, action: str) -> str:
+    return _SERVER_TOOLS_DISABLED_MSG
+
+
+def _run_server_command(command: str) -> str:
+    return _SERVER_TOOLS_DISABLED_MSG
+
+
+def _web_search(query: str, search_type: str = "general", limit: int = 5) -> str:
+    """Lightweight web search via DuckDuckGo HTML endpoint (no API key)."""
+    import html as _html
+    try:
+        resp = _flib_httpx.get(
+            "https://html.duckduckgo.com/html/",
+            params={"q": query},
+            headers={"User-Agent": "Mozilla/5.0 (NodkeysBot)"},
+            timeout=15,
+            follow_redirects=True,
+        )
+        resp.raise_for_status()
+        items = re.findall(r'<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>', resp.text, re.S)
+        lines = []
+        for href, title in items[:limit]:
+            title = _html.unescape(re.sub(r"<[^>]+>", "", title)).strip()
+            if "uddg=" in href:
+                from urllib.parse import parse_qs, urlparse as _up, unquote
+                href = unquote(parse_qs(_up(href).query).get("uddg", [href])[0])
+            lines.append(f"• <a href=\"{_html.escape(href, quote=True)}\">{_html.escape(title)}</a>")
+        return "\n".join(lines) if lines else "Ничего не найдено."
+    except Exception as e:
+        logger.error("Web search error: %s", e)
+        return f"Поиск недоступен: {_html.escape(str(e)[:120])}"
 
 def start_health_server(port=8085):
     server = SilentHTTPServer(('0.0.0.0', port), HealthHandler)
